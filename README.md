@@ -1,6 +1,6 @@
 # Peter Frames
 
-Peter Frames is a React/Vite eyewear storefront with interactive 3D frame visuals. The repository also contains a Spring Boot API backed by MySQL.
+Peter Frames is a React/Vite eyewear storefront with interactive 3D frame visuals. The repository also contains a Spring Boot API that supports MySQL and PostgreSQL.
 
 ## Frontend
 
@@ -16,7 +16,7 @@ The current storefront uses a local sample catalog. Login and checkout are demos
 
 ## Backend
 
-Requirements: Java 17+, Maven, and a reachable MySQL database.
+Requirements: Java 17+, Maven, and a reachable MySQL or PostgreSQL database. The default local URL uses MySQL.
 
 Set the backend environment variables listed in `.env.example` in your shell, then run:
 
@@ -29,5 +29,5 @@ The API defaults to `http://localhost:8080`. Never commit `.env` or production c
 ## Deployment
 
 - **Vercel:** set the project root directory to `frontend`; use the existing Vite build settings (`npm run build`, output `dist`).
-- **Render:** deploy the root `Dockerfile` as a web service. Configure production secrets and connect a hosted MySQL database; the local MySQL URL is not usable by Render.
+- **Render:** deploy the root `Dockerfile` as a web service and connect a PostgreSQL database. Set `DB_URL` to a `jdbc:postgresql:` URL and configure the database credentials and production secrets in Render.
 - Set backend `CORS_ALLOWED_ORIGINS` to the deployed frontend origin. The current demo storefront is not yet wired to these API endpoints.

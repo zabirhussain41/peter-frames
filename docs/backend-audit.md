@@ -6,7 +6,7 @@ Audit of `https://github.com/zabirhussain41/ecommerce-backend` (cloned at commit
 
 Single-module Maven project (`com.shopping:shopping-backend:1.0.0`), `war` packaging (runs fine via `spring-boot:run`).
 
-- **Spring Boot 3.2.5**, Java 17 target, Spring Security + jjwt 0.11.5, Spring Data JPA, MySQL (`mysql-connector-j`), Lombok (declared, unused).
+- **Spring Boot 3.2.5**, Java 17 target, Spring Security + jjwt 0.11.5, Spring Data JPA, MySQL and PostgreSQL JDBC drivers, Lombok (declared, unused). Set `DB_URL` to select the database; local defaults remain MySQL.
 - **No tests** — `src/test` does not exist. `target/` build output and Eclipse metadata are committed to the repo.
 - `spring.jpa.hibernate.ddl-auto=update` — schema is auto-managed; no Flyway/Liquibase.
 - Layering: `controller` → `service` → `repository` → `model`. **No DTO layer exists** — entities are serialized directly to JSON.

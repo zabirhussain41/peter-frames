@@ -8,7 +8,7 @@ describe('ProductCard', () => {
     const product = { id: 1, name: 'Test Mug', price: 12.5, stock: 5, category: { name: 'Kitchen' } }
     render(<MemoryRouter><ProductCard product={product} /></MemoryRouter>)
     expect(screen.getByText('Test Mug')).toBeInTheDocument()
-    expect(screen.getByText('$12.50')).toBeInTheDocument()
+    expect(screen.getByText('₹13')).toBeInTheDocument()
     expect(screen.getByText('Kitchen')).toBeInTheDocument()
   })
 
@@ -22,6 +22,6 @@ describe('ProductCard', () => {
     const product = { id: 3, name: 'Sale', price: 10, originalPrice: 20, stock: 3 }
     render(<MemoryRouter><ProductCard product={product} /></MemoryRouter>)
     expect(screen.getByText('-50%')).toBeInTheDocument()
-    expect(screen.getByText('$20.00')).toBeInTheDocument()
+    expect(screen.getByText('₹20')).toBeInTheDocument()
   })
 })

@@ -2,10 +2,10 @@ import { describe, it, expect } from 'vitest'
 import { formatPrice, formatDate, titleCase, ORDER_STATUS_STYLES } from '../utils/format'
 
 describe('format utils', () => {
-  it('formats prices as USD', () => {
-    expect(formatPrice(19.9)).toBe('$19.90')
-    expect(formatPrice('5')).toBe('$5.00')
-    expect(formatPrice(null)).toBe('$0.00')
+  it('formats prices as INR', () => {
+    expect(formatPrice(19.9)).toBe('₹20')
+    expect(formatPrice('5')).toBe('₹5')
+    expect(formatPrice(null)).toBe('₹0')
   })
 
   it('formats dates safely', () => {

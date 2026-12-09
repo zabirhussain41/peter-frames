@@ -1,8 +1,6 @@
 package com.shopping.controller;
 
-import com.shopping.model.ProductImage;
 import com.shopping.service.ProductImageService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -16,7 +14,11 @@ import java.util.Map;
 @PreAuthorize("hasRole('ADMIN')")
 public class ProductImageController {
 
-    @Autowired private ProductImageService imageService;
+    private final ProductImageService imageService;
+
+    public ProductImageController(ProductImageService imageService) {
+        this.imageService = imageService;
+    }
 
     @PostMapping
     public ResponseEntity<?> upload(
@@ -32,8 +34,23 @@ public class ProductImageController {
         }
     }
 
+    @PostMapping("/bulk")
+    public ResponseEntity<?> uploadMany(
+            @PathVariable Integer productId,
+            @RequestParam("files") MultipartFile[] files) {
+        try {
+            return ResponseEntity.ok(imageService.uploadMany(productId, files));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body(Map.of("error", "Upload failed: " + e.getMessage()));
+        }
+    }
+
     @DeleteMapping("/{imageId}")
-    public ResponseEntity<?> delete(@PathVariable Integer productId, @PathVariable Integer imageId) {
+    public ResponseEntity<?> delete(
+            @PathVariable Integer productId,
+            @PathVariable Integer imageId) {
         try {
             imageService.delete(productId, imageId);
             return ResponseEntity.ok(Map.of("message", "Image deleted"));
@@ -43,7 +60,9 @@ public class ProductImageController {
     }
 
     @PutMapping("/{imageId}/primary")
-    public ResponseEntity<?> setPrimary(@PathVariable Integer productId, @PathVariable Integer imageId) {
+    public ResponseEntity<?> setPrimary(
+            @PathVariable Integer productId,
+            @PathVariable Integer imageId) {
         try {
             return ResponseEntity.ok(imageService.setPrimary(productId, imageId));
         } catch (RuntimeException e) {
@@ -52,7 +71,9 @@ public class ProductImageController {
     }
 
     @PutMapping("/order")
-    public ResponseEntity<?> reorder(@PathVariable Integer productId, @RequestBody List<Integer> orderedIds) {
+    public ResponseEntity<?> reorder(
+            @PathVariable Integer productId,
+            @RequestBody List<Integer> orderedIds) {
         return ResponseEntity.ok(imageService.reorder(productId, orderedIds));
     }
 }

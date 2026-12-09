@@ -4,65 +4,97 @@ import com.shopping.model.Product;
 import com.shopping.model.ProductImage;
 import com.shopping.repository.ProductImageRepository;
 import com.shopping.repository.ProductRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
 public class ProductImageService {
 
-    @Autowired private ProductImageRepository imageRepository;
-    @Autowired private ProductRepository productRepository;
-    @Autowired private ImageStorageService storageService;
+    private final ProductImageRepository imageRepository;
+    private final ProductRepository productRepository;
+    private final ImageStorageService storageService;
+
+    public ProductImageService(
+            ProductImageRepository imageRepository,
+            ProductRepository productRepository,
+            ImageStorageService storageService) {
+        this.imageRepository = imageRepository;
+        this.productRepository = productRepository;
+        this.storageService = storageService;
+    }
 
     @Transactional
-    public ProductImage upload(Integer productId, MultipartFile file, boolean primary) throws IOException {
+    public ProductImage upload(Integer productId, MultipartFile file, boolean primary) {
         Product product = productRepository.findById(productId)
-            .orElseThrow(() -> new RuntimeException("Product not found: " + productId));
+                .orElseThrow(() -> new RuntimeException("Product not found: " + productId));
 
-        String url = storageService.store(file);
+        ImageStorageService.UploadedImage uploaded = storageService.store(file);
 
         List<ProductImage> existing = imageRepository.findByProductIdOrderBySortOrderAscIdAsc(productId);
-        ProductImage img = new ProductImage();
-        img.setProduct(product);
-        img.setUrl(url);
-        img.setSortOrder(existing.isEmpty() ? 0 : existing.get(existing.size() - 1).getSortOrder() + 1);
-        img.setPrimaryImage(existing.isEmpty() || primary);
-        imageRepository.save(img);
 
-        // demote other primaries if this one is primary
-        if (img.isPrimaryImage()) {
+        ProductImage image = new ProductImage();
+        image.setProduct(product);
+        image.setUrl(uploaded.url());
+        image.setPublicId(uploaded.publicId());
+        image.setSortOrder(existing.isEmpty() ? 0 : existing.get(existing.size() - 1).getSortOrder() + 1);
+        image.setPrimaryImage(existing.isEmpty() || primary);
+
+        imageRepository.save(image);
+
+        if (image.isPrimaryImage()) {
             for (ProductImage other : existing) {
                 if (other.isPrimaryImage()) {
                     other.setPrimaryImage(false);
                     imageRepository.save(other);
                 }
             }
-            product.setImageUrl(url); // keep legacy single-image field in sync
+
+            product.setImageUrl(image.getUrl());
             productRepository.save(product);
         }
-        return img;
+
+        return image;
+    }
+
+    @Transactional
+    public List<ProductImage> uploadMany(Integer productId, MultipartFile[] files) {
+        List<ProductImage> uploaded = new ArrayList<>();
+
+        if (files == null || files.length == 0) {
+            throw new IllegalArgumentException("At least one image is required");
+        }
+
+        for (int i = 0; i < files.length; i++) {
+            uploaded.add(upload(productId, files[i], i == 0));
+        }
+
+        return uploaded;
     }
 
     @Transactional
     public void delete(Integer productId, Integer imageId) {
-        ProductImage img = imageRepository.findById(imageId)
-            .orElseThrow(() -> new RuntimeException("Image not found: " + imageId));
-        if (img.getProduct() == null || !img.getProduct().getId().equals(productId))
-            throw new RuntimeException("Image does not belong to product " + productId);
+        ProductImage image = imageRepository.findById(imageId)
+                .orElseThrow(() -> new RuntimeException("Image not found: " + imageId));
 
-        boolean wasPrimary = img.isPrimaryImage();
-        String url = img.getUrl();
-        imageRepository.delete(img);
-        storageService.delete(url);
+        if (image.getProduct() == null || !image.getProduct().getId().equals(productId)) {
+            throw new RuntimeException("Image does not belong to product " + productId);
+        }
+
+        boolean wasPrimary = image.isPrimaryImage();
+        String publicId = image.getPublicId();
+
+        imageRepository.delete(image);
+        storageService.deleteByPublicId(publicId);
 
         Product product = productRepository.findById(productId).orElse(null);
+
         if (product != null && wasPrimary) {
             List<ProductImage> remaining = imageRepository.findByProductIdOrderBySortOrderAscIdAsc(productId);
+
             if (!remaining.isEmpty()) {
                 ProductImage next = remaining.get(0);
                 next.setPrimaryImage(true);
@@ -71,41 +103,53 @@ public class ProductImageService {
             } else {
                 product.setImageUrl(null);
             }
+
             productRepository.save(product);
         }
     }
 
     @Transactional
     public ProductImage setPrimary(Integer productId, Integer imageId) {
-        ProductImage img = imageRepository.findById(imageId)
-            .orElseThrow(() -> new RuntimeException("Image not found: " + imageId));
-        if (img.getProduct() == null || !img.getProduct().getId().equals(productId))
-            throw new RuntimeException("Image does not belong to product " + productId);
+        ProductImage selected = imageRepository.findById(imageId)
+                .orElseThrow(() -> new RuntimeException("Image not found: " + imageId));
 
-        for (ProductImage other : imageRepository.findByProductIdOrderBySortOrderAscIdAsc(productId)) {
-            boolean shouldBe = other.getId().equals(imageId);
-            if (other.isPrimaryImage() != shouldBe) {
-                other.setPrimaryImage(shouldBe);
-                imageRepository.save(other);
-            }
+        if (selected.getProduct() == null || !selected.getProduct().getId().equals(productId)) {
+            throw new RuntimeException("Image does not belong to product " + productId);
         }
-        Product product = productRepository.findById(productId).orElseThrow();
-        product.setImageUrl(img.getUrl());
+
+        List<ProductImage> images = imageRepository.findByProductIdOrderBySortOrderAscIdAsc(productId);
+
+        for (ProductImage image : images) {
+            boolean shouldBePrimary = image.getId().equals(imageId);
+            image.setPrimaryImage(shouldBePrimary);
+            imageRepository.save(image);
+        }
+
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new RuntimeException("Product not found"));
+        product.setImageUrl(selected.getUrl());
         productRepository.save(product);
-        return img;
+
+        return selected;
     }
 
     @Transactional
     public List<ProductImage> reorder(Integer productId, List<Integer> orderedIds) {
         List<ProductImage> images = imageRepository.findByProductIdOrderBySortOrderAscIdAsc(productId);
+
         for (int i = 0; i < orderedIds.size(); i++) {
-            final int order = i;
-            final Integer id = orderedIds.get(i);
-            images.stream().filter(im -> im.getId().equals(id)).findFirst().ifPresent(im -> {
-                im.setSortOrder(order);
-                imageRepository.save(im);
-            });
+            Integer imageId = orderedIds.get(i);
+            int sortOrder = i;
+
+            images.stream()
+                    .filter(image -> image.getId().equals(imageId))
+                    .findFirst()
+                    .ifPresent(image -> {
+                        image.setSortOrder(sortOrder);
+                        imageRepository.save(image);
+                    });
         }
+
         return imageRepository.findByProductIdOrderBySortOrderAscIdAsc(productId);
     }
 }

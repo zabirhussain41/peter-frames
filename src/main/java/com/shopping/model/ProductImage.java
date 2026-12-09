@@ -16,8 +16,11 @@ public class ProductImage {
     @JsonIgnore
     private Product product;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 1000)
     private String url;
+
+    @Column(length = 500)
+    private String publicId;
 
     @Column(nullable = false)
     private int sortOrder = 0;
@@ -25,14 +28,51 @@ public class ProductImage {
     @Column(nullable = false)
     private boolean primaryImage = false;
 
-    public Integer getId() { return id; }
-    public void setId(Integer id) { this.id = id; }
-    public Product getProduct() { return product; }
-    public void setProduct(Product product) { this.product = product; }
-    public String getUrl() { return url; }
-    public void setUrl(String url) { this.url = url; }
-    public int getSortOrder() { return sortOrder; }
-    public void setSortOrder(int sortOrder) { this.sortOrder = sortOrder; }
-    public boolean isPrimaryImage() { return primaryImage; }
-    public void setPrimaryImage(boolean primaryImage) { this.primaryImage = primaryImage; }
+    public Integer getId() {
+        return id;
+    }
+
+    public void setId(Integer id) {
+        this.id = id;
+    }
+
+    public Product getProduct() {
+        return product;
+    }
+
+    public void setProduct(Product product) {
+        this.product = product;
+    }
+
+    public String getUrl() {
+        return url;
+    }
+
+    public void setUrl(String url) {
+        this.url = url;
+    }
+
+    public String getPublicId() {
+        return publicId;
+    }
+
+    public void setPublicId(String publicId) {
+        this.publicId = publicId;
+    }
+
+    public int getSortOrder() {
+        return sortOrder;
+    }
+
+    public void setSortOrder(int sortOrder) {
+        this.sortOrder = sortOrder;
+    }
+
+    public boolean isPrimaryImage() {
+        return primaryImage;
+    }
+
+    public void setPrimaryImage(boolean primaryImage) {
+        this.primaryImage = primaryImage;
+    }
 }

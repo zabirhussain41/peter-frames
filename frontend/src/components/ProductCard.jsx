@@ -1,54 +1,96 @@
-import { Link } from 'react-router-dom'
-import { formatPrice } from '../utils/format'
-import { productImage } from '../utils/images'
-import { Package } from 'lucide-react'
+import { useState } from 'react'
+import { motion, useMotionTemplate, useMotionValue, useSpring, useTransform } from 'framer-motion'
+import { money } from '../data/products.js'
+import { useStore } from '../store/StoreProvider.jsx'
+import Icon from './Icon.jsx'
 
-export default function ProductCard({ product }) {
-  const outOfStock = (product.stock ?? 0) <= 0
-  const discount = product.originalPrice && product.price && product.originalPrice > product.price
-    ? Math.round((1 - product.price / product.originalPrice) * 100)
-    : null
+export default function ProductCard({ product, index }) {
+  const { addToCart, setQuickView, notify } = useStore()
+  const [saved, setSaved] = useState(false)
+  const [broken, setBroken] = useState(false)
+
+  const mx = useMotionValue(0.5)
+  const my = useMotionValue(0.5)
+  const rotateY = useSpring(useTransform(mx, [0, 1], [-7, 7]), { stiffness: 200, damping: 20 })
+  const rotateX = useSpring(useTransform(my, [0, 1], [6, -6]), { stiffness: 200, damping: 20 })
+  const shine = useMotionTemplate`radial-gradient(420px circle at ${useTransform(mx, (v) => v * 100)}% ${useTransform(my, (v) => v * 100)}%, rgba(255,255,255,.42), transparent 55%)`
+
+  const move = (event) => {
+    const rect = event.currentTarget.getBoundingClientRect()
+    mx.set((event.clientX - rect.left) / rect.width)
+    my.set((event.clientY - rect.top) / rect.height)
+  }
+  const leave = () => { mx.set(0.5); my.set(0.5) }
+
+  const off = Math.round(((product.mrp - product.price) / product.mrp) * 100)
 
   return (
-    <Link
-      to={`/products/${product.id}`}
-      className="group flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white transition-shadow hover:shadow-md"
+    <motion.article
+      className="card"
+      initial={{ opacity: 0, y: 40 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.2 }}
+      transition={{ duration: 0.7, delay: (index % 3) * 0.08, ease: [0.22, 1, 0.36, 1] }}
+      onPointerMove={move}
+      onPointerLeave={leave}
+      style={{ rotateX, rotateY, transformPerspective: 1000 }}
     >
-      <div className="relative aspect-square bg-neutral-100 overflow-hidden">
-        {productImage(product) ? (
-          <img src={productImage(product)} alt={product.name}
-            className="h-full w-full object-cover transition-transform group-hover:scale-105" loading="lazy" />
+      <div className="card-media" style={{ '--tone': product.bg }}>
+        <span className="card-badge">{product.badge}</span>
+        <button
+          className={`card-wish ${saved ? 'on' : ''}`}
+          onClick={() => { setSaved((v) => !v); notify(saved ? 'Removed from wishlist' : `${product.name} saved`) }}
+          aria-label="Save"
+        >
+          <Icon name="heart" filled={saved} />
+        </button>
+
+        {broken ? (
+          <div className="card-fallback"><Icon name="lens" /></div>
         ) : (
-          <div className="flex h-full w-full items-center justify-center text-neutral-300"><Package size={40} /></div>
+          <img
+            className="card-img"
+            src={product.image}
+            alt={`${product.name} ${product.category === 'sun' ? 'sunglasses' : 'eyeglasses'}`}
+            loading="lazy"
+            onError={() => setBroken(true)}
+          />
         )}
-        {product.badge && (
-          <span className="absolute left-2 top-2 rounded-full bg-brand-600 px-2 py-0.5 text-xs font-medium text-white">
-            {product.badge}
-          </span>
-        )}
-        {discount && (
-          <span className="absolute right-2 top-2 rounded-full bg-red-500 px-2 py-0.5 text-xs font-medium text-white">
-            -{discount}%
-          </span>
-        )}
-        {outOfStock && (
-          <span className="absolute inset-x-0 bottom-0 bg-neutral-900/70 py-1 text-center text-xs font-medium text-white">
-            Out of stock
-          </span>
-        )}
+        <motion.span className="card-shine" style={{ backgroundImage: shine }} />
       </div>
-      <div className="flex flex-1 flex-col p-4">
-        <p className="text-xs text-neutral-500">{product.category?.name || 'Uncategorized'}</p>
-        <h3 className="mt-1 line-clamp-2 text-sm font-medium text-neutral-900 group-hover:text-brand-700">
-          {product.name}
-        </h3>
-        <div className="mt-auto flex items-baseline gap-2 pt-3">
-          <span className="text-base font-semibold text-neutral-900">{formatPrice(product.price)}</span>
-          {product.originalPrice > product.price && (
-            <span className="text-sm text-neutral-400 line-through">{formatPrice(product.originalPrice)}</span>
-          )}
+
+      <div className="card-body">
+        <p className="card-collection">{product.collection}</p>
+        <div className="card-top">
+          <h3 className="card-name">{product.name}</h3>
+          <span className="rating"><Icon name="star" filled /> {product.rating}</span>
+        </div>
+
+        <p className="card-meta">
+          {product.type} · {product.shape} · {product.size} · {product.dimensions}
+        </p>
+
+        <div className="price-row">
+          <strong>{money(product.price)}</strong>
+          <s>{money(product.mrp)}</s>
+          <em>{off}% off</em>
+        </div>
+        <p className="reviews">{product.reviews.toLocaleString('en-IN')} reviews</p>
+
+        <div className="colors">
+          {product.swatches.map((colour) => (
+            <span key={colour} className="dot" style={{ background: colour }} />
+          ))}
+          <small>{product.swatches.length} colours</small>
+        </div>
+
+        <div className="card-actions">
+          <button className="btn-add" onClick={() => addToCart(product)}>Add to bag</button>
+          <button className="btn-icon" onClick={() => setQuickView(product)} aria-label="3D and details">
+            <Icon name="cube" />
+          </button>
         </div>
       </div>
-    </Link>
+    </motion.article>
   )
 }

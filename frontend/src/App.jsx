@@ -1,82 +1,65 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
-import { AuthProvider } from './context/AuthContext'
-import { CartProvider } from './context/CartContext'
-import StorefrontLayout from './layouts/StorefrontLayout'
-import AdminLayout from './layouts/AdminLayout'
-import { ProtectedRoute, AdminRoute } from './components/guards'
-
-import Home from './pages/Home'
-import Products from './pages/Products'
-import ProductDetail from './pages/ProductDetail'
-import Cart from './pages/Cart'
-import Checkout from './pages/Checkout'
-import OrderSuccess from './pages/OrderSuccess'
-import Login from './pages/auth/Login'
-import Register from './pages/auth/Register'
-import AccountLayout from './pages/account/AccountLayout'
-import Profile from './pages/account/Profile'
-import Addresses from './pages/account/Addresses'
-import Orders from './pages/account/Orders'
-import OrderDetail from './pages/account/OrderDetail'
-
-import Dashboard from './pages/admin/Dashboard'
-import Customers from './pages/admin/Customers'
-import CustomerDetail from './pages/admin/CustomerDetail'
-import Tasks from './pages/admin/Tasks'
-import AdminOrders from './pages/admin/Orders'
-import AdminOrderDetail from './pages/admin/AdminOrderDetail'
-import AdminProducts from './pages/admin/Products'
-import AdminCategories from './pages/admin/Categories'
-import Analytics from './pages/admin/Analytics'
-import NotFound from './pages/NotFound'
+import { AnimatePresence, motion } from 'framer-motion'
+import { useLenis } from './hooks/useLenis.js'
+import { useStore } from './store/StoreProvider.jsx'
+import Cursor from './components/Cursor.jsx'
+import Header from './components/Header.jsx'
+import Marquee from './components/Marquee.jsx'
+import Footer from './components/Footer.jsx'
+import CartDrawer from './components/overlays/CartDrawer.jsx'
+import AuthModal from './components/overlays/AuthModal.jsx'
+import CheckoutModal from './components/overlays/CheckoutModal.jsx'
+import QuickView from './components/overlays/QuickView.jsx'
+import Hero from './sections/Hero.jsx'
+import Collection from './sections/Collection.jsx'
+import Story from './sections/Story.jsx'
+import Services from './sections/Services.jsx'
+import FitBanner from './sections/FitBanner.jsx'
+import Faq from './sections/Faq.jsx'
 
 export default function App() {
+  useLenis()
+
+  const { theme, open, closeAll, toast } = useStore()
+
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <CartProvider>
-          <Routes>
-            {/* Storefront */}
-            <Route element={<StorefrontLayout />}>
-              <Route index element={<Home />} />
-              <Route path="products" element={<Products />} />
-              <Route path="products/:id" element={<ProductDetail />} />
-              <Route path="cart" element={<Cart />} />
-              <Route path="login" element={<Login />} />
-              <Route path="register" element={<Register />} />
+    <div className="app" data-theme={theme}>
+      <div className="grain" />
+      <Cursor />
+      <Header />
 
-              {/* Customer account */}
-              <Route element={<ProtectedRoute />}>
-                <Route path="checkout" element={<Checkout />} />
-                <Route path="checkout/success" element={<OrderSuccess />} />
-                <Route path="account" element={<AccountLayout />}>
-                  <Route index element={<Profile />} />
-                  <Route path="addresses" element={<Addresses />} />
-                  <Route path="orders" element={<Orders />} />
-                  <Route path="orders/:id" element={<OrderDetail />} />
-                </Route>
-              </Route>
-            </Route>
+      <main>
+        <Hero />
+        <Marquee />
+        <Collection />
+        <Story />
+        <Services />
+        <FitBanner />
+        <Faq />
+      </main>
 
-            {/* Admin CRM */}
-            <Route element={<AdminRoute />}>
-              <Route path="admin" element={<AdminLayout />}>
-                <Route index element={<Dashboard />} />
-                <Route path="customers" element={<Customers />} />
-                <Route path="customers/:id" element={<CustomerDetail />} />
-                <Route path="tasks" element={<Tasks />} />
-                <Route path="orders" element={<AdminOrders />} />
-                <Route path="orders/:id" element={<AdminOrderDetail />} />
-                <Route path="products" element={<AdminProducts />} />
-                <Route path="categories" element={<AdminCategories />} />
-                <Route path="analytics" element={<Analytics />} />
-              </Route>
-            </Route>
+      <Footer />
 
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </CartProvider>
-      </AuthProvider>
-    </BrowserRouter>
+      <AnimatePresence>
+        {open && (
+          <motion.button
+            className="scrim"
+            aria-label="Close overlay"
+            onClick={closeAll}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          />
+        )}
+      </AnimatePresence>
+
+      <CartDrawer />
+      <AuthModal />
+      <CheckoutModal />
+      <QuickView />
+
+      <div className={`toast ${toast ? 'show' : ''}`} role="status">
+        {toast}
+      </div>
+    </div>
   )
 }

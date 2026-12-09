@@ -1,27 +1,41 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import userEvent from '@testing-library/user-event'
 import ProductCard from '../components/ProductCard'
+import { PRODUCTS } from '../data/products'
+import { StoreProvider, useStore } from '../store/StoreProvider'
 
-describe('ProductCard', () => {
-  it('renders product info and price', () => {
-    const product = { id: 1, name: 'Test Mug', price: 12.5, stock: 5, category: { name: 'Kitchen' } }
-    render(<MemoryRouter><ProductCard product={product} /></MemoryRouter>)
-    expect(screen.getByText('Test Mug')).toBeInTheDocument()
-    expect(screen.getByText('₹13')).toBeInTheDocument()
-    expect(screen.getByText('Kitchen')).toBeInTheDocument()
+function CartCount() {
+  const { count } = useStore()
+  return <output aria-label="Bag item count">{count}</output>
+}
+
+function renderProductCard(product = PRODUCTS[0]) {
+  return render(
+    <StoreProvider>
+      <ProductCard product={product} index={0} />
+      <CartCount />
+    </StoreProvider>
+  )
+}
+
+describe('Peter Frame product card', () => {
+  it('renders eyewear details and INR pricing', () => {
+    renderProductCard()
+
+    expect(screen.getByText('Aero Titan')).toBeInTheDocument()
+    expect(screen.getByText('₹2,499')).toBeInTheDocument()
+    expect(screen.getByText('₹3,999')).toBeInTheDocument()
+    expect(screen.getByText('38% off')).toBeInTheDocument()
+    expect(screen.getByText(/56-16-145/)).toBeInTheDocument()
   })
 
-  it('shows out-of-stock overlay', () => {
-    const product = { id: 2, name: 'Empty', price: 1, stock: 0 }
-    render(<MemoryRouter><ProductCard product={product} /></MemoryRouter>)
-    expect(screen.getByText('Out of stock')).toBeInTheDocument()
-  })
+  it('adds the selected frame to the shared bag', async () => {
+    const user = userEvent.setup()
+    renderProductCard()
 
-  it('shows discount badge when originalPrice > price', () => {
-    const product = { id: 3, name: 'Sale', price: 10, originalPrice: 20, stock: 3 }
-    render(<MemoryRouter><ProductCard product={product} /></MemoryRouter>)
-    expect(screen.getByText('-50%')).toBeInTheDocument()
-    expect(screen.getByText('₹20')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Add to bag' }))
+
+    expect(screen.getByLabelText('Bag item count')).toHaveTextContent('1')
   })
 })

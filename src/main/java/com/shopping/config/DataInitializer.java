@@ -27,6 +27,9 @@ public class DataInitializer implements ApplicationRunner {
     @Value("${admin.seed.email:admin@example.com}")
     private String adminEmail;
 
+    @Value("${admin.seed.reset-existing-password:false}")
+    private boolean resetExistingPassword;
+
     public DataInitializer(UserRepository userRepository, PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
@@ -34,23 +37,35 @@ public class DataInitializer implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        if (userRepository.findFirstByRole("ADMIN").isPresent()) return;
-
-        String password = adminPassword;
-        if (password == null || password.isBlank()) {
-            password = "Admin@" + java.util.UUID.randomUUID().toString().substring(0, 8);
-            log.warn("No ADMIN_PASSWORD configured — generated admin password for '{}': {} "
-                    + "(set ADMIN_PASSWORD env var to choose your own; change it after first login)",
-                    adminUsername, password);
+        User configuredAdmin = userRepository.findByUsername(adminUsername).orElse(null);
+        if (configuredAdmin != null) {
+            if (!"ADMIN".equals(configuredAdmin.getRole())) {
+                throw new IllegalStateException(
+                    "Configured admin username already belongs to a non-admin user");
+            }
+            if (resetExistingPassword) {
+                configuredAdmin.setPassword(passwordEncoder.encode(seedPassword()));
+                userRepository.save(configuredAdmin);
+                log.info("Reset password for configured admin user '{}'", adminUsername);
+            }
+            return;
         }
 
         User admin = new User();
         admin.setUsername(adminUsername);
         admin.setEmail(adminEmail);
-        admin.setPassword(passwordEncoder.encode(password));
+        admin.setPassword(passwordEncoder.encode(seedPassword()));
         admin.setFullName("Administrator");
         admin.setRole("ADMIN");
         userRepository.save(admin);
         log.info("Seeded admin user '{}'", adminUsername);
+    }
+
+    private String seedPassword() {
+        if (adminPassword != null && !adminPassword.isBlank()) return adminPassword;
+
+        log.warn("No ADMIN_PASSWORD configured; generated a password for admin user '{}'. "
+                + "Set ADMIN_PASSWORD to choose a password.", adminUsername);
+        return "Admin@" + java.util.UUID.randomUUID().toString().substring(0, 8);
     }
 }

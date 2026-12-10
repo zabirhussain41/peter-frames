@@ -1,0 +1,36 @@
+services:
+  - type: web
+    name: peter-frames-api-20261210
+    runtime: docker
+    repo: https://github.com/zabirhussain41/peter-frames
+    branch: main
+    region: oregon
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /test
+    envVars:
+      - key: DB_URL
+        value: jdbc:postgresql://dpg-dccq3i61egvs73e67h9g-a:5432/peter_frames_db?sslmode=require
+      - key: DB_USERNAME
+        fromDatabase:
+          name: peter-frames-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: peter-frames-db
+          property: password
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD
+        generateValue: true
+      - key: ADMIN_EMAIL
+        value: admin@example.com
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        value: http://localhost:5173

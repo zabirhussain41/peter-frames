@@ -29,5 +29,5 @@ The API defaults to `http://localhost:8080`. Never commit `.env` or production c
 ## Deployment
 
 - **Vercel:** set the project root directory to `frontend`; use the existing Vite build settings (`npm run build`, output `dist`).
-- **Render:** deploy the root `Dockerfile` as a web service and connect a PostgreSQL database. Set `DB_URL` to a `jdbc:postgresql:` URL and configure the database credentials and production secrets in Render.
-- Set backend `CORS_ALLOWED_ORIGINS` to the deployed frontend origin. The current demo storefront is not yet wired to these API endpoints.
+- **Render:** create a Blueprint from the repository root `render.yaml`. It connects the backend to the existing `peter-frames-db` PostgreSQL database and generates JWT and admin passwords. The admin username is `admin`. Enter Razorpay test credentials when prompted to enable payment-order creation.
+- The standalone `frontend/` storefront currently uses a sample catalog and demo login/checkout overlays; it is not wired to the backend API. Setting `VITE_API_BASE_URL` and backend `CORS_ALLOWED_ORIGINS` alone will not enable real storefront login or checkout; that frontend integration is still required.

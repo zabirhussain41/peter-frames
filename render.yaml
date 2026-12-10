@@ -27,7 +27,7 @@ services:
       - key: ADMIN_PASSWORD
         generateValue: true
       - key: ADMIN_SEED_RESET_EXISTING_PASSWORD
-        value: true
+        value: false
       - key: ADMIN_EMAIL
         value: admin@example.com
       - key: CORS_ALLOWED_ORIGINS

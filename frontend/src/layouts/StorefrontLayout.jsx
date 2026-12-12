@@ -25,7 +25,7 @@ function Navbar() {
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4">
         <Link to="/" className="flex items-center gap-2 font-bold text-lg text-neutral-900">
           <Store size={22} className="text-brand-600" />
-          <span className="hidden sm:inline">ShopX</span>
+          <span className="hidden sm:inline">Peter Frames</span>
         </Link>
 
         <form onSubmit={submitSearch} className="hidden flex-1 max-w-md md:block">

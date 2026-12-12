@@ -31,4 +31,4 @@ services:
       - key: ADMIN_EMAIL
         value: admin@example.com
       - key: CORS_ALLOWED_ORIGINS
-        value: http://localhost:5173
+        value: https://peter-frames.vercel.app,http://localhost:5173

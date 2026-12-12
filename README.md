@@ -37,7 +37,14 @@ The API defaults to `http://localhost:8080`. Never commit `.env` or production c
 
 1. Open the live Peter Frames site and select the account icon.
 2. Choose **Sign in** and enter the Render `ADMIN_USERNAME` and `ADMIN_PASSWORD`. The Blueprint defaults the username to `admin`; the password is generated/stored in Render, not in this README.
-3. Keep the password secret. If it is lost, set a new `ADMIN_PASSWORD` in Render and temporarily set `ADMIN_SEED_RESET_EXISTING_PASSWORD=true`. Deploy/restart the service once, then set the reset flag back to `false` and deploy again. Leaving the flag enabled resets the password at every startup.
+3. Keep the password secret. To reset a lost password, set these Render environment variables and deploy:
+
+   - `ADMIN_RESET_ENABLED=true`
+   - `ADMIN_RESET_ID=<a fresh UUID>`
+   - `ADMIN_RESET_USERNAME=<the existing admin username>`
+   - `ADMIN_RESET_PASSWORD=<a new password, at least 12 characters and no more than 72 UTF-8 bytes>`
+
+   The one-time reset applies only to the named existing account if it has the `ADMIN` role. The database records applied reset IDs, so each UUID can be used once. After the deploy logs report that the reset was applied, remove all four `ADMIN_RESET_*` variables (or set `ADMIN_RESET_ENABLED=false`) and redeploy. Keep the new password in Render only; do not paste it into chat or commit it.
 
 ### Add the displayed frames
 

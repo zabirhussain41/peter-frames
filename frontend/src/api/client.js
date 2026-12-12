@@ -1,6 +1,6 @@
 import axios from 'axios'
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://peter-frames-api-20261210.onrender.com'
 const TOKEN_KEY = 'ecom_token'
 const USER_KEY = 'ecom_user'
 

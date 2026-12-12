@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import ProductCard from '../components/ProductCard'
 import { PRODUCTS } from '../data/products'
 import { StoreProvider, useStore } from '../store/StoreProvider'
+import { AuthProvider } from '../context/AuthContext'
 
 function CartCount() {
   const { count } = useStore()
@@ -12,10 +13,12 @@ function CartCount() {
 
 function renderProductCard(product = PRODUCTS[0]) {
   return render(
-    <StoreProvider>
-      <ProductCard product={product} index={0} />
-      <CartCount />
-    </StoreProvider>
+    <AuthProvider>
+      <StoreProvider>
+        <ProductCard product={product} index={0} />
+        <CartCount />
+      </StoreProvider>
+    </AuthProvider>
   )
 }
 

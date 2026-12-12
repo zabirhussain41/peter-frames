@@ -4,7 +4,7 @@ import { useStore } from '../../store/StoreProvider.jsx'
 import Icon from '../Icon.jsx'
 
 export default function CartDrawer() {
-  const { overlay, closeAll, cart, count, subtotal, savings, changeQuantity, removeItem, setOverlay } = useStore()
+  const { overlay, closeAll, cart, count, subtotal, savings, changeQuantity, removeItem, requestCheckout } = useStore()
 
   return (
     <AnimatePresence>
@@ -56,7 +56,7 @@ export default function CartDrawer() {
               <div className="row"><span>Subtotal</span><strong>{money(subtotal)}</strong></div>
               <div className="row saving"><span>You save</span><strong>{money(savings)}</strong></div>
               <p className="muted-note">Single-vision lenses included. Add blue-cut or progressive at the lens step.</p>
-              <button className="btn btn-full" onClick={() => setOverlay('checkout')}>
+              <button className="btn btn-full" onClick={requestCheckout}>
                 <span>Checkout</span><Icon name="arrow" />
               </button>
             </div>

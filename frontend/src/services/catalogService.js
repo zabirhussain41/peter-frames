@@ -11,6 +11,7 @@ export const productService = {
     return api.get('/api/products', { params })
   },
   get: (id) => api.get(`/api/products/${id}`),
+  create: (product) => api.post('/api/products', product),
 }
 
 export const categoryService = {
